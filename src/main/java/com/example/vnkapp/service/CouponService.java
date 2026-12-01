@@ -32,11 +32,17 @@ public class CouponService {
         this.referralProperties = referralProperties;
     }
 
+    /**
+     * Resolves a coupon by UUID or by code (for example {@code REF-WEL-DDDJQNDE}) and returns the discount
+     * for this user's cart subtotal. The same checks run for validate and place-order.
+     */
     @Transactional(readOnly = true)
-    public BigDecimal calculateDiscount(UUID couponId, UUID userId, BigDecimal subtotal) {
-        Coupon coupon = validateCouponForUser(couponId, userId, subtotal);
-        return calculateDiscountAmount(coupon, subtotal);
+    public AppliedCoupon quote(UUID userId, String couponRef, BigDecimal subtotal) {
+        Coupon coupon = validateCouponForUser(resolveCoupon(couponRef), userId, subtotal);
+        return new AppliedCoupon(coupon, calculateDiscountAmount(coupon, subtotal));
     }
+
+    public record AppliedCoupon(Coupon coupon, BigDecimal discountAmount) {}
 
     @Transactional
     public void markCouponUsed(UUID couponId) {
@@ -101,10 +107,25 @@ public class CouponService {
         return saved;
     }
 
-    private Coupon validateCouponForUser(UUID couponId, UUID userId, BigDecimal subtotal) {
-        Coupon coupon = couponRepository.findByIdActive(couponId)
-                .orElseThrow(() -> new IllegalArgumentException("Coupon not found"));
+    private Coupon resolveCoupon(String couponRef) {
+        if (couponRef == null || couponRef.isBlank()) {
+            throw new IllegalArgumentException("Coupon code is required");
+        }
+        String trimmed = couponRef.trim();
+        try {
+            UUID couponId = UUID.fromString(trimmed);
+            return couponRepository.findByIdActive(couponId)
+                    .orElseThrow(() -> new IllegalArgumentException("Coupon not found"));
+        } catch (IllegalArgumentException ex) {
+            if ("Coupon not found".equals(ex.getMessage())) {
+                throw ex;
+            }
+            return couponRepository.findByCodeActive(trimmed)
+                    .orElseThrow(() -> new IllegalArgumentException("Coupon not found"));
+        }
+    }
 
+    private Coupon validateCouponForUser(Coupon coupon, UUID userId, BigDecimal subtotal) {
         if (!coupon.isValid()) {
             throw new IllegalArgumentException("Coupon is expired or no longer valid");
         }

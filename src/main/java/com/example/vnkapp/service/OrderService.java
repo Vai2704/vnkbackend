@@ -94,6 +94,35 @@ public class OrderService {
         this.productThumbnailService = productThumbnailService;
     }
 
+    @Transactional(readOnly = true)
+    public void validateCoupon(UUID userId, String couponRef) {
+        BigDecimal subtotal = currentCartSubtotal(userId);
+        couponService.quote(userId, couponRef, subtotal);
+    }
+
+    private BigDecimal currentCartSubtotal(UUID userId) {
+        var cart = cartRepository.findByUserIdActive(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Cart is empty"));
+        List<CartItem> cartItems = cartItemRepository.findByCartIdActive(cart.getId());
+        if (cartItems.isEmpty()) {
+            throw new IllegalArgumentException("Cart is empty");
+        }
+        List<UUID> productIds = cartItems.stream().map(CartItem::getProductId).toList();
+        Map<UUID, Product> productMap = productRepository.findAllById(productIds)
+                .stream()
+                .collect(Collectors.toMap(Product::getId, Function.identity()));
+
+        BigDecimal subtotal = BigDecimal.ZERO;
+        for (CartItem cartItem : cartItems) {
+            Product product = productMap.get(cartItem.getProductId());
+            if (product == null || product.getStatus().equals(BaseEntity.STATUS_INACTIVE)) {
+                throw new IllegalArgumentException("Product not available: " + cartItem.getProductId());
+            }
+            subtotal = subtotal.add(product.getPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity())));
+        }
+        return subtotal;
+    }
+
     @Transactional
     public OrderResponseDto placeOrder(UUID userId, PlaceOrderRequestDto dto) {
         log.info("Placing order for user: {}, addressId: {}", userId, dto.addressId());
@@ -157,9 +186,13 @@ public class OrderService {
         }
 
         BigDecimal discountAmount = BigDecimal.ZERO;
-        if (dto.couponId() != null) {
-            discountAmount = couponService.calculateDiscount(dto.couponId(), userId, subtotal);
-            log.info("Applied coupon {} for user {}: discount={}", dto.couponId(), userId, discountAmount);
+        UUID appliedCouponId = null;
+        String couponRef = dto.couponReference();
+        if (couponRef != null) {
+            CouponService.AppliedCoupon applied = couponService.quote(userId, couponRef, subtotal);
+            discountAmount = applied.discountAmount();
+            appliedCouponId = applied.coupon().getId();
+            log.info("Applied coupon {} for user {}: discount={}", applied.coupon().getCode(), userId, discountAmount);
         }
 
         // TODO: Calculate shipping based on address/cart weight
@@ -189,7 +222,7 @@ public class OrderService {
                 .orderNumber(orderNumber)
                 .userId(userId)
                 .addressId(dto.addressId())
-                .couponId(dto.couponId())
+                .couponId(appliedCouponId)
                 .orderStatus(OrderStatus.PENDING)
                 .subtotal(subtotal)
                 .discountAmount(discountAmount)
@@ -211,8 +244,8 @@ public class OrderService {
         Order savedOrder = orderRepository.save(order);
         log.info("Order created: {}, orderNumber: {}, total: {}", savedOrder.getId(), orderNumber, totalAmount);
 
-        if (dto.couponId() != null) {
-            couponService.markCouponUsed(dto.couponId());
+        if (appliedCouponId != null) {
+            couponService.markCouponUsed(appliedCouponId);
         }
 
         // 9. Create order items and update product stock

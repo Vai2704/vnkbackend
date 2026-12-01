@@ -43,7 +43,8 @@ public class OrderController {
     public ResponseEntity<?> placeOrder(
             @AuthenticationPrincipal AuthenticatedUser currentUser,
             @Valid @RequestBody PlaceOrderRequestDto request) {
-        log.info("Place order for user: {}, addressId: {}", currentUser.getId(), request.addressId());
+        log.info("Place order for user: {}, addressId: {}, couponCode: {}",
+                currentUser.getId(), request.addressId(), request.couponCode());
         try {
             OrderResponseDto order = orderService.placeOrder(currentUser.getId(), request);
             return ResponseEntity.status(HttpStatus.CREATED)

@@ -42,6 +42,10 @@
       "serviceProvider": null,
       "instanceParameters": null
     },
+    "error": {
+      "message": "Your account must be verified before you can add new CloudFront resources. To verify your account, please contact AWS Support (https://console.aws.amazon.com/support/home#/) and include this error message.",
+      "stack": "AccessDenied: Your account must be verified before you can add new CloudFront resources. To verify your account, please contact AWS Support (https://console.aws.amazon.com/support/home#/) and include this error message.\n    at AwsRestXmlProtocol.handleError (file:///C:/Users/udbha/.serverless/releases/4.39.0/package/dist/sf-core.js:693:27101)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async AwsRestXmlProtocol.deserializeResponse (file:///C:/Users/udbha/.serverless/releases/4.39.0/package/dist/sf-core.js:674:59252)\n    at async file:///C:/Users/udbha/.serverless/releases/4.39.0/package/dist/sf-core.js:659:26134\n    at async file:///C:/Users/udbha/.serverless/releases/4.39.0/package/dist/sf-core.js:675:2744\n    at async file:///C:/Users/udbha/.serverless/releases/4.39.0/package/dist/sf-core.js:674:86184\n    at async file:///C:/Users/udbha/.serverless/releases/4.39.0/package/dist/sf-core.js:674:112548\n    at async AwsCloudFrontClient.createDistributionWithDynamicRouting (file:///C:/Users/udbha/.serverless/releases/4.39.0/package/dist/sf-core.js:1648:14637)\n    at async deployContainer3 (file:///C:/Users/udbha/.serverless/releases/4.39.0/package/dist/sf-core.js:3197:32163)"
+    },
     "serviceRawFile": "frameworkVersion: \"4.39.0\"\norg: vnksupplements\nname: vnk-backend\ndeployment:\n  type: aws@1.0\n\n\ncontainers:\n  service-sync:\n    src: ./\n    routing:\n      pathPattern: /*\n      pathHealthCheck: /health/check\n    compute:\n      type: awsFargateEcs\n      awsFargateEcs:\n        memory: 4096\n        cpu: 2048\n        scale:\n          - type: desired\n            desired: 1\n    \n",
     "command": [
       "deploy"

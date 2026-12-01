@@ -22,5 +22,11 @@ public interface CouponRepository extends JpaRepository<Coupon, UUID> {
         return findByAssignedUserIdAndStatus(assignedUserId, BaseEntity.STATUS_ACTIVE);
     }
 
+    Optional<Coupon> findByCodeIgnoreCaseAndStatus(String code, Integer status);
+
+    default Optional<Coupon> findByCodeActive(String code) {
+        return findByCodeIgnoreCaseAndStatus(code, BaseEntity.STATUS_ACTIVE);
+    }
+
     boolean existsByCode(String code);
 }

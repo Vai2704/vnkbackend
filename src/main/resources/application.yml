@@ -34,8 +34,8 @@ ngenius:
   api-key: ${NGENIUS_API_KEY:MzZlYWQ3ZjMtOTkxNS00ZDZkLTlhNTYtZTNlNjYyNjdjNGI3OmZkMmNlODcyLWFmM2ItNDgxNS1hMTk0LTZmZjA4M2JhZGZmZA==}
   action: SALE
   currency: AED
-  redirect-url: ${NGENIUS_REDIRECT_URL:https://d1dfsxng7uvrcx.cloudfront.net/payment-success.html}
-  cancel-url: ${NGENIUS_CANCEL_URL:https://d1dfsxng7uvrcx.cloudfront.net/payment-cancel.html}
+  redirect-url: ${NGENIUS_REDIRECT_URL:https://api-staging.vnksupplements.com/payment-success.html}
+  cancel-url: ${NGENIUS_CANCEL_URL:https://api-staging.vnksupplements.com/payment-cancel.html}
   payment-attempts: 3
   webhook-header-name: ${NGENIUS_WEBHOOK_HEADER_NAME:X-Webhook-Secret}
   # Paste this same value as Custom Header Value in the N-Genius portal webhook.
